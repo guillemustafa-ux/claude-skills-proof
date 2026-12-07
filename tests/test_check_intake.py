@@ -83,6 +83,11 @@ def test_sole_prop_does_not_need_an_ein(write_file):
     ("last_return_filed_year", "2025"),
     ("cash_heavy", "no"),
     ("related_entities", -1),
+    ("legal_name", 42),
+    ("ein", "12-3456789\n"),
+    ("entity_type", ["llc"]),
+    ("entity_type", {"type": "llc"}),
+    ("accounting_software", ["quickbooks_online", "xero"]),
 ])
 def test_each_invalid_value_means_needs_info(write_file, field, value):
     _, out = check(write_file, with_(**{field: value}))
@@ -113,6 +118,13 @@ def test_red_flag_wins_over_missing_fields(write_file):
     _, out = check(write_file, form)
     assert out["decision"] == "escalate"
     assert out["missing"] == ["ein"]
+
+
+def test_a_year_that_is_not_a_number_is_a_usage_error(write_file):
+    path = write_file("intake.json", json.dumps(GOOD))
+    result = run_checker("intake-review", "check_intake.py", path, "--year", "abc")
+    assert result.returncode == 1
+    assert result.stdout.startswith("ERROR usage")
 
 
 @pytest.mark.parametrize("content", ["not json", "[1, 2]", ""])

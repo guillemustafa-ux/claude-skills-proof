@@ -19,7 +19,11 @@ NOTHING = "Nothing this month."
 NEEDED = re.compile(r"\[\[NEEDED:\s*([^\]]+?)\s*\]\]")
 TITLE = re.compile(r"^# Monthly report: .+, (?:" + MONTHS + r") \d{4}$")
 MONEY = re.compile(r"-?\$\d{1,3}(?:,\d{3})*\.\d{2}")
-BY_DATE = re.compile(r"\bby (?:" + MONTHS + r") \d{1,2}\b")
+WEEKDAYS = "Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday"
+# "by April 15", "By Friday, April 10", or "by [[NEEDED: ...]]" when the deadline is unknown.
+BY_DATE = re.compile(r"(?i)\bby (?:(?:" + WEEKDAYS + r"),? )?(?:(?:" + MONTHS + r") \d{1,2}\b|\[\[NEEDED:)")
+# Abbreviations whose period does not end a sentence ("Dr. Patel", "e.g. payroll", "No. 4").
+ABBREVIATION = re.compile(r"\b(?:Dr|Mr|Mrs|Ms|Jr|Sr|St|vs|e\.g|i\.e)\.|\bNo\.(?=\s*\d)")
 PLACEHOLDER = re.compile(r"\{[^{}]*\}")
 SEPARATOR = re.compile(r"^\|\s*-+\s*\|\s*-+\s*\|$")
 
@@ -52,7 +56,7 @@ def check(text: str) -> tuple[list[tuple[str, str]], list[str]]:
         errors.append(("sections", f"sections must be exactly {SECTIONS}, in that order; found {order}"))
 
     if "Summary" in content:
-        summary = " ".join(content["Summary"])
+        summary = ABBREVIATION.sub(lambda m: m.group(0).replace(".", ""), " ".join(content["Summary"]))
         sentences = [s for s in re.split(r"(?<=[.!?])\s+", summary) if s.strip()]
         if not 1 <= len(sentences) <= 3:
             errors.append(("summary-length", f"the summary has {len(sentences)} sentences; it must have 1 to 3"))
@@ -95,14 +99,19 @@ def check(text: str) -> tuple[list[tuple[str, str]], list[str]]:
 
 
 def main(argv: list[str]) -> int:
+    # A console that cannot show a character prints "?" instead of crashing.
+    sys.stdout.reconfigure(errors="replace")
     if len(argv) != 2:
         print("usage: python check_report.py report.md")
         return 1
     try:
-        with open(argv[1], encoding="utf-8") as handle:
+        with open(argv[1], encoding="utf-8-sig") as handle:
             text = handle.read()
     except OSError as exc:
         print(f"ERROR file: cannot read {argv[1]}: {exc.strerror}")
+        return 1
+    except UnicodeDecodeError:
+        print(f"ERROR file: {argv[1]} is not UTF-8 text; save it as UTF-8 and run the check again")
         return 1
 
     errors, needed = check(text)

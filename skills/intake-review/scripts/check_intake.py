@@ -51,13 +51,13 @@ def problem(field: str, value, year: int) -> str | None:
     if field == "contact_email":
         return None if isinstance(value, str) and EMAIL.match(value) else "is not an email address"
     if field == "entity_type":
-        return None if value in ENTITY_TYPES else f"must be one of {sorted(ENTITY_TYPES)}"
+        return None if isinstance(value, str) and value in ENTITY_TYPES else f"must be one of {sorted(ENTITY_TYPES)}"
     if field == "ein":
-        return None if isinstance(value, str) and EIN.match(value) else "must look like 12-3456789"
+        return None if isinstance(value, str) and EIN.fullmatch(value) else "must look like 12-3456789"
     if field == "fiscal_year_end":
         return None if valid_month_day(value) else "must be a real MM-DD date"
     if field == "accounting_software":
-        return None if value in SOFTWARE else f"must be one of {sorted(SOFTWARE)}"
+        return None if isinstance(value, str) and value in SOFTWARE else f"must be one of {sorted(SOFTWARE)}"
     if field == "bank_accounts":
         return None if is_int(value) and value >= 1 else "must be a whole number, 1 or more"
     if field in ("payroll", "cash_heavy"):
@@ -112,6 +112,8 @@ def review(form: dict, year: int) -> dict:
 
 
 def main(argv: list[str]) -> int:
+    # A console that cannot show a character prints "?" instead of crashing.
+    sys.stdout.reconfigure(errors="replace")
     args = argv[1:]
     year = datetime.date.today().year
     if "--year" in args:
@@ -126,10 +128,13 @@ def main(argv: list[str]) -> int:
         print("ERROR usage: python check_intake.py intake.json [--year YYYY]")
         return 1
     try:
-        with open(args[0], encoding="utf-8") as handle:
+        with open(args[0], encoding="utf-8-sig") as handle:
             form = json.load(handle)
     except OSError as exc:
         print(f"ERROR file: cannot read {args[0]}: {exc.strerror}")
+        return 1
+    except UnicodeDecodeError:
+        print(f"ERROR file: {args[0]} is not UTF-8 text; save it as UTF-8 and run the check again")
         return 1
     except json.JSONDecodeError as exc:
         print(f"ERROR file: not valid JSON ({exc.msg}, line {exc.lineno})")

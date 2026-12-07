@@ -7,9 +7,9 @@ Clients are small-business owners who read email on a phone between other jobs. 
 - **Subject:** the first line is `Subject: ...`, at most 70 characters, and says what the email is about ("Two bank statements missing for March", not "Quick question").
 - **Greeting:** `Hi <first name>,` on its own line. Not "Dear Sir or Madam", not "Hello there".
 - **First sentence:** why we are writing.
-- **Length:** 40 to 180 words between the greeting and the sign-off.
+- **Length:** 20 to 180 words between the greeting and the sign-off.
 - **One ask:** if we need something, say exactly what, and by which date.
-- **Dates:** written out, such as `Friday, April 10` or `April 10, 2026`. Never `04/10`: half our clients read it as October 4.
+- **Dates:** written out, such as `Friday, April 10` or `April 10, 2026`. Never `04/10`: half our clients read it as October 4. A slash that cannot be a month and day, such as `24/7` or `50/50`, is fine.
 - **Amounts:** dollar sign, thousands separator and cents: `$1,250.00`.
 - **Tone:** calm and specific. No exclamation marks.
 - **Sign-off:** exactly three lines: `Best regards,`, the sender's name, `Acme Bookkeeping`.
@@ -30,9 +30,9 @@ Clients are small-business owners who read email on a phone between other jobs. 
 
 ## Checklist (when the checker cannot run)
 
-1. Subject line present and under 70 characters.
+1. Subject line present and at most 70 characters.
 2. `Hi <first name>,` greeting.
-3. 40 to 180 words in the body.
+3. 20 to 180 words in the body.
 4. No phrase from the list above, no exclamation marks.
 5. No `{placeholder}` or `[placeholder]` left; missing facts marked `[[NEEDED: ...]]`.
 6. Dates written out, amounts as `$1,250.00`.

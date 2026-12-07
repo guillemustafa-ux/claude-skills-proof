@@ -12,7 +12,7 @@ import re
 import sys
 
 MAX_SUBJECT = 70
-MIN_WORDS, MAX_WORDS = 40, 180
+MIN_WORDS, MAX_WORDS = 20, 180
 PRACTICE = "Acme Bookkeeping"
 BANNED = [
     "i hope this email finds you well",
@@ -31,7 +31,8 @@ BANNED = [
 NEEDED = re.compile(r"\[\[NEEDED:\s*([^\]]+?)\s*\]\]")
 GREETING = re.compile(r"^Hi [^,]+,$")
 PLACEHOLDER = re.compile(r"\{[^{}]*\}|(?<!\[)\[(?!\[)[^\[\]]+\](?!\])")
-NUMERIC_DATE = re.compile(r"\b\d{1,2}/\d{1,2}(?:/\d{2,4})?\b")
+# Month/day, as US clients read it; "24/7" and "50/50" cannot be dates and are left alone.
+NUMERIC_DATE = re.compile(r"\b(\d{1,2})/(\d{1,2})(?:/\d{2,4})?\b")
 AMOUNT = re.compile(r"\$\s?\d[\d,]*(?:\.\d+)?")
 GOOD_AMOUNT = re.compile(r"\$\d{1,3}(?:,\d{3})*\.\d{2}")
 
@@ -84,8 +85,10 @@ def check(text: str) -> tuple[list[tuple[str, str]], list[str]]:
     for match in PLACEHOLDER.findall(plain):
         errors.append(("placeholder", f"unfilled placeholder {match}"))
 
-    for match in NUMERIC_DATE.findall(plain):
-        errors.append(("numeric-date", f"write the date out instead of '{match}'"))
+    for match in NUMERIC_DATE.finditer(plain):
+        month, day = int(match.group(1)), int(match.group(2))
+        if 1 <= month <= 12 and 1 <= day <= 31:
+            errors.append(("numeric-date", f"write the date out instead of '{match.group(0)}'"))
 
     for match in AMOUNT.findall(plain):
         if not GOOD_AMOUNT.fullmatch(match):
@@ -95,14 +98,19 @@ def check(text: str) -> tuple[list[tuple[str, str]], list[str]]:
 
 
 def main(argv: list[str]) -> int:
+    # A console that cannot show a character prints "?" instead of crashing.
+    sys.stdout.reconfigure(errors="replace")
     if len(argv) != 2:
         print("usage: python check_email.py draft.txt")
         return 1
     try:
-        with open(argv[1], encoding="utf-8") as handle:
+        with open(argv[1], encoding="utf-8-sig") as handle:
             text = handle.read()
     except OSError as exc:
         print(f"ERROR file: cannot read {argv[1]}: {exc.strerror}")
+        return 1
+    except UnicodeDecodeError:
+        print(f"ERROR file: {argv[1]} is not UTF-8 text; save it as UTF-8 and run the check again")
         return 1
 
     errors, needed = check(text)

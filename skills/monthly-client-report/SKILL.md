@@ -14,7 +14,7 @@ Acme Bookkeeping is a fictional practice used for this demo. Paths below are rel
 3. Section rules:
    - **Summary:** one to three sentences. The most important fact first.
    - **Cash position:** one table row per account, balances as `$21,430.55`, negative balances as `-$3,212.40`.
-   - **Needs your attention:** each item says what the client must do and by when (`by April 15`). If there is nothing, write exactly `Nothing this month.`
+   - **Needs your attention:** each item says what the client must do and by when (`by April 15`). If the user gave no deadline, write `by [[NEEDED: deadline]]`. If there is nothing, write exactly `Nothing this month.`
    - **What we did this month** and **Next steps:** at least one bullet each.
    - No exclamation marks.
 4. Save the report to a file and run the checker:

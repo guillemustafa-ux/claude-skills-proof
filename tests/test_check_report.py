@@ -85,6 +85,43 @@ def test_missing_figure_marker_exits_2(write_file):
     assert "ERROR" not in result.stdout
 
 
+def test_missing_deadline_marker_exits_2(write_file):
+    result = run(write_file, GOOD.replace(", by April 15.", ", by [[NEEDED: deadline]]."))
+    assert result.returncode == 2, result.stdout
+    assert "NEEDED: deadline" in result.stdout
+    assert "ERROR" not in result.stdout
+
+
+@pytest.mark.parametrize("item", [
+    "- By Friday, April 10, sign the Q1 payroll tax notice in the portal.",
+    "- Sign the Q1 payroll tax notice in the portal by Wednesday, April 15.",
+    "- Sign the Q1 payroll tax notice in the portal by Wednesday April 15.",
+])
+def test_deadline_may_start_the_item_and_name_the_weekday(write_file, item):
+    result = run(write_file, GOOD.replace("- Sign the Q1 payroll tax notice in the portal, by April 15.", item))
+    assert result.returncode == 0, result.stdout
+
+
+def test_title_abbreviations_do_not_end_a_sentence(write_file):
+    summary = "Dr. Patel's practice closed May with both accounts reconciled. Cash is steady. Nothing needs your action."
+    text = GOOD.replace(
+        "March closed with revenue of $48,210.00, up 6% on February. Cash is healthy at month end. "
+        "One payroll tax notice needs your signature.", summary)
+    assert text != GOOD
+    result = run(write_file, text)
+    assert result.returncode == 0, result.stdout
+
+
+def test_four_real_sentences_still_fail_next_to_an_abbreviation(write_file):
+    summary = "Dr. Patel's practice closed May. Cash is steady. Payroll ran twice. Nothing needs your action."
+    text = GOOD.replace(
+        "March closed with revenue of $48,210.00, up 6% on February. Cash is healthy at month end. "
+        "One payroll tax notice needs your signature.", summary)
+    result = run(write_file, text)
+    assert result.returncode == 1
+    assert fired_rules(result.stdout) == {"summary-length"}, result.stdout
+
+
 def test_missing_file_is_a_usage_error(tmp_path):
     result = run_checker("monthly-client-report", "check_report.py", str(tmp_path / "nope.md"))
     assert result.returncode == 1

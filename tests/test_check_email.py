@@ -88,6 +88,20 @@ def test_large_amount_with_separators_is_fine(write_file):
     assert result.returncode == 0, result.stdout
 
 
+@pytest.mark.parametrize("phrase", ["open 24/7", "a 50/50 split"])
+def test_slashes_that_cannot_be_a_date_are_not_flagged(write_file, phrase):
+    result = run(write_file, GOOD.replace("The March fee", f"The portal is {phrase} now. The March fee"))
+    assert result.returncode == 0, result.stdout
+
+
+def test_a_short_request_of_24_words_is_long_enough(write_file):
+    body = ("Could you upload the Chase checking statement for March to the client portal by Friday, April 10? "
+            "We need it to finish your reconciliation.")
+    text = GOOD.split("Hi Maria,")[0] + f"Hi Maria,\n\n{body}\n\nBest regards,\nDana Lee\nAcme Bookkeeping\n"
+    result = run(write_file, text)
+    assert result.returncode == 0, result.stdout
+
+
 def test_missing_file_is_a_usage_error(tmp_path):
     result = run_checker("client-email", "check_email.py", str(tmp_path / "nope.txt"))
     assert result.returncode == 1
