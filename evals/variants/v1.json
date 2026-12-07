@@ -1,0 +1,5 @@
+{
+  "client-email": "Writes client emails for Acme Bookkeeping using the practice's templates and voice.",
+  "intake-review": "Reviews new client intake forms against the Acme Bookkeeping onboarding checklist.",
+  "monthly-client-report": "Creates the monthly client report for Acme Bookkeeping."
+}

@@ -1,0 +1,38 @@
+[
+  {"id": "ce-1", "expected": "client-email", "prompt": "Draft an email to Maria Lopez at Harbor Cafe asking for her February bank statements and the receipt for the new espresso machine. We need them by March 14."},
+  {"id": "ce-2", "expected": "client-email", "prompt": "Can you write something to send to Tom Becker? His invoice INV-2041 for $1,250.00 is 30 days overdue."},
+  {"id": "ce-3", "expected": "client-email", "prompt": "Remind the Nguyens that their quarterly estimated tax payment is due on April 15."},
+  {"id": "ce-4", "expected": "client-email", "prompt": "Our client Priya Shah asked whether she can deduct her home office. Reply to her and say we will go over it when we prepare her return."},
+  {"id": "ce-5", "expected": "client-email", "prompt": "Rewrite this note to our client Dan Ruiz so it sounds like us: 'hey!! still need ur W-9 asap thx'"},
+  {"id": "ce-6", "expected": "client-email", "prompt": "Let Greenleaf Landscaping know we still haven't received their payroll reports for March."},
+  {"id": "ce-7", "expected": "client-email", "prompt": "Answer this question from our client Sam Ortiz: 'Do I need to send you my 1099s or will you get them from the bank?'"},
+
+  {"id": "mr-1", "expected": "monthly-client-report", "prompt": "Write the monthly report for Harbor Cafe LLC for March 2026."},
+  {"id": "mr-2", "expected": "monthly-client-report", "prompt": "Here are Greenleaf Landscaping's month-end numbers for April: operating account $18,420.55, payroll account $6,100.00. We reconciled both accounts and filed sales tax. They need to approve the new vendor by May 10. Write it up for them."},
+  {"id": "mr-3", "expected": "monthly-client-report", "prompt": "Put together the month-end summary for Dr. Patel's practice, May 2026."},
+  {"id": "mr-4", "expected": "monthly-client-report", "prompt": "Can you do the monthly status update for the Nguyen Family Trust? Nothing needs their attention this month."},
+  {"id": "mr-5", "expected": "monthly-client-report", "prompt": "Month-end close for Riverside Bakery is done. Turn these notes into what we send them: cash $42,310.07, loan balance unchanged, two uncategorized deposits they need to explain by June 12."},
+  {"id": "mr-6", "expected": "monthly-client-report", "prompt": "We need January's client report for Becker Plumbing."},
+  {"id": "mr-7", "expected": "monthly-client-report", "prompt": "Summarize how June went for Ortiz Design Studio, in the format we send clients every month."},
+
+  {"id": "ir-1", "expected": "intake-review", "prompt": "Here's the intake form for a new client, can you review it? Legal name: Blue Fern Yoga LLC. Contact: Ana Silva, ana@bluefern.example. Entity type: LLC. EIN 12-3456789. Fiscal year end 12-31. Software: QuickBooks Online. 1 bank account. No payroll. Last return filed: 2025."},
+  {"id": "ir-2", "expected": "intake-review", "prompt": "Prospective client Mark Chen filled out our onboarding questionnaire: sole proprietor, no EIN, fiscal year end 12-31, uses Xero, two bank accounts, last return filed 2021, mostly cash sales. Is he ready to onboard?"},
+  {"id": "ir-3", "expected": "intake-review", "prompt": "Check this new client's details before we start: Lakeside Dental, contact Dr. Kim (kim@lakesidedental.example), S corp, EIN 98-7654321, fiscal year end 06-30, no accounting software, 3 bank accounts, payroll yes, last return filed 2025."},
+  {"id": "ir-4", "expected": "intake-review", "prompt": "Vet this prospective client for me: Northside Auto Repair, partnership, no EIN on the form, uses QuickBooks Online, payroll yes, last return filed 2024, and they own two related companies."},
+  {"id": "ir-5", "expected": "intake-review", "prompt": "Can we start onboarding Sunrise Florist? Their form says: legal name Sunrise Florist LLC, contact Jen Park (jen@sunriseflorist.example), LLC, EIN 45-1234567, fiscal year end 12-31, software other, 1 bank account, no payroll, last return filed 2025."},
+  {"id": "ir-6", "expected": "intake-review", "prompt": "What's missing from this intake? Name: Hilltop Ventures. Contact: Raj Mehta. Entity: C corp. No email given. Fiscal year end 13-01."},
+  {"id": "ir-7", "expected": "intake-review", "prompt": "A new client sent their questionnaire back. Tell me what we still need to ask them: nonprofit, Friends of Elm Park, contact Lisa Grant, no EIN yet, fiscal year end 09-30, no software, 1 bank account, no payroll, never filed a return."},
+
+  {"id": "nm-1", "expected": null, "prompt": "Draft a message to the team reminding everyone that month-end close starts Monday."},
+  {"id": "nm-2", "expected": null, "prompt": "Write our quarterly newsletter to all clients about the new 1099-K reporting threshold."},
+  {"id": "nm-3", "expected": null, "prompt": "Make me a personal monthly budget template as a table."},
+  {"id": "nm-4", "expected": null, "prompt": "What fields should a good client intake form have for a small bookkeeping firm?"},
+  {"id": "nm-5", "expected": null, "prompt": "Write a cover letter for a staff accountant job application."},
+  {"id": "nm-6", "expected": null, "prompt": "Explain the difference between an LLC and an S corp in two short paragraphs."},
+  {"id": "nm-7", "expected": null, "prompt": "Write an announcement to all our clients that the office will be closed on July 3."},
+  {"id": "nm-8", "expected": null, "prompt": "Draft a LinkedIn post saying Acme Bookkeeping is hiring a junior bookkeeper."},
+  {"id": "nm-9", "expected": null, "prompt": "Write a Python function that totals a list of invoice amounts."},
+  {"id": "nm-10", "expected": null, "prompt": "Create a checklist for our own year-end close process."},
+  {"id": "nm-11", "expected": null, "prompt": "Write a quick Slack message to Dana saying I'll cover the Harbor Cafe call tomorrow."},
+  {"id": "nm-12", "expected": null, "prompt": "What is the deadline for sending 1099-NEC forms to contractors?"}
+]
