@@ -7,8 +7,10 @@ thing the model did: invoke a Skill, call another tool, or just answer.
     python evals/trigger_eval.py run --variant v2 --out evals/results/v2.json
     python evals/trigger_eval.py report evals/results/v1.json evals/results/v2.json
 
-The run needs ANTHROPIC_API_KEY in the environment (Claude Code's --bare mode
-reads nothing else). The key is passed through to the child process only.
+The run needs ANTHROPIC_API_KEY in the environment. Each child process gets an
+empty CLAUDE_CONFIG_DIR and receives the key only through an apiKeyHelper, so
+the key is its only credential; a run that reports any other auth source is
+discarded as an error.
 """
 
 import argparse
@@ -27,6 +29,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SKILLS = ROOT / "skills"
 EVALS = ROOT / "evals"
+CHILD_KEY_VAR = "SKILL_EVAL_API_KEY"
 POSITIVE_OUTCOMES = ("hit", "miss", "wrong-skill")
 NEAR_MISS_OUTCOMES = ("correct-skip", "false-trigger")
 
@@ -41,7 +44,8 @@ def decide(lines):
     means no Skill. A result event with no tool call means the model answered
     directly. Text blocks never decide, because a Skill call can follow them.
     """
-    d = {"skill": None, "first_tool": None, "end": "eof", "loaded_skills": None, "cost_usd": None}
+    d = {"skill": None, "first_tool": None, "end": "eof", "loaded_skills": None,
+         "api_key_source": None, "cost_usd": None}
     for raw in lines:
         try:
             event = json.loads(raw)
@@ -52,6 +56,7 @@ def decide(lines):
         kind = event.get("type")
         if kind == "system" and event.get("subtype") == "init":
             d["loaded_skills"] = event.get("skills")
+            d["api_key_source"] = event.get("apiKeySource")
         elif kind == "assistant":
             for block in event.get("message", {}).get("content", []):
                 if block.get("type") != "tool_use":
@@ -67,6 +72,37 @@ def decide(lines):
             d["end"] = "result"
             return d
     return d
+
+
+def check_run(d: dict, names) -> dict:
+    """Mark runs that measure nothing: a Skill missing, or auth not from the API key."""
+    if not set(names) <= set(d.get("loaded_skills") or []):
+        d["end"] = "skills-not-loaded"
+    elif d.get("api_key_source") != "apiKeyHelper":
+        d["end"] = "not-api-key"
+    return d
+
+
+def ancestor_instructions(workdir: Path) -> list:
+    """Instruction files Claude Code would pick up from workdir or any folder above it."""
+    found = []
+    for folder in [workdir, *workdir.parents]:
+        for rel in ("CLAUDE.md", "CLAUDE.local.md", ".claude/CLAUDE.md"):
+            if (folder / rel).is_file():
+                found.append(folder / rel)
+    return found
+
+
+def key_helper_settings() -> str:
+    """Settings JSON whose apiKeyHelper prints the key from the child's environment.
+
+    Claude Code ignores an unapproved ANTHROPIC_API_KEY outside --bare, and --bare
+    hides the Skill tool, so the key reaches it through this helper instead. The
+    key itself is never written to disk or put on a command line.
+    """
+    py = sys.executable.replace("\\", "/")
+    code = f"import os; print(os.environ['{CHILD_KEY_VAR}'])"
+    return json.dumps({"apiKeyHelper": f'"{py}" -c "{code}"'})
 
 
 def apply_variant(skill_md: str, description: str) -> str:
@@ -174,19 +210,23 @@ def build_project(dest: Path, descriptions: dict) -> None:
         md.write_text(apply_variant(md.read_text(encoding="utf-8"), description), encoding="utf-8")
 
 
-def run_case(claude: str, model: str, prompt: str, descriptions: dict, timeout: float, budget: float) -> dict:
-    with tempfile.TemporaryDirectory(prefix="skill-eval-") as tmp:
+def run_case(claude: str, model: str, prompt: str, descriptions: dict, timeout: float, budget: float,
+             key: str, workdir: str) -> dict:
+    with tempfile.TemporaryDirectory(prefix="skill-eval-", dir=workdir) as tmp:
         project, config = Path(tmp) / "project", Path(tmp) / "config"
         project.mkdir()
         config.mkdir()
         build_project(project, descriptions)
+        # Not --bare: bare mode gives the model only Bash, Edit and Read, no Skill tool.
         cmd = [
-            claude, "-p", "--bare", "--output-format", "stream-json", "--verbose",
-            "--model", model, "--no-session-persistence", "--strict-mcp-config",
-            "--setting-sources", "project", "--max-budget-usd", str(budget),
+            claude, "-p", "--output-format", "stream-json", "--verbose", "--model", model,
+            "--no-session-persistence", "--strict-mcp-config", "--setting-sources", "project",
+            "--max-budget-usd", str(budget), "--settings", key_helper_settings(),
         ]
-        # A separate config dir keeps the user's own skills, plugins and memory out.
-        env = {**os.environ, "CLAUDE_CONFIG_DIR": str(config)}
+        # An empty config dir keeps the user's own skills, plugins, memory and login out,
+        # so the only credential left is the key helper (check_run verifies it).
+        env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
+        env.update({"CLAUDE_CONFIG_DIR": str(config), CHILD_KEY_VAR: key})
         start = time.monotonic()
         proc = subprocess.Popen(
             cmd, cwd=project, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -205,6 +245,8 @@ def run_case(claude: str, model: str, prompt: str, descriptions: dict, timeout: 
             _, stderr = proc.communicate()
         if timed_out:
             d["end"] = "timeout"
+        elif d["end"] in ("tool_use", "result"):
+            check_run(d, descriptions)
         if d["end"] == "eof":
             d["stderr_tail"] = stderr.strip()[-300:]
         d["seconds"] = round(time.monotonic() - start, 1)
@@ -217,12 +259,20 @@ def claude_version(claude: str) -> str:
 
 
 def cmd_run(args) -> int:
-    if not os.environ.get("ANTHROPIC_API_KEY"):
-        print("ERROR ANTHROPIC_API_KEY is not set (--bare mode reads nothing else)")
+    key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+    if not key:
+        print("ERROR ANTHROPIC_API_KEY is not set")
         return 1
     claude = args.claude or shutil.which("claude")
     if not claude:
         print("ERROR claude not found; pass --claude")
+        return 1
+    workdir = Path(args.workdir).resolve()
+    leaks = ancestor_instructions(workdir)
+    if leaks:
+        print("ERROR instruction files above --workdir would leak into every run; pick another --workdir:")
+        for f in leaks:
+            print(f"  {f}")
         return 1
     descriptions = load_variant(args.variant)
     cases = load_cases()
@@ -234,7 +284,7 @@ def cmd_run(args) -> int:
 
     def work(job):
         case, _ = job
-        d = run_case(claude, args.model, case["prompt"], descriptions, args.timeout, args.budget)
+        d = run_case(claude, args.model, case["prompt"], descriptions, args.timeout, args.budget, key, str(workdir))
         print(f"{case['id']}: {outcome(case['expected'], d)} ({d['first_tool'] or 'no tool'}, {d['seconds']}s)",
               flush=True)
         return case["id"], d
@@ -281,6 +331,8 @@ def main(argv=None) -> int:
     run.add_argument("--budget", type=float, default=0.5, help="max USD per run")
     run.add_argument("--only", help="comma-separated case ids")
     run.add_argument("--claude", help="path to the claude executable")
+    run.add_argument("--workdir", default=tempfile.gettempdir(),
+                     help="where the throwaway projects go; no CLAUDE.md may sit above it")
     run.add_argument("--out", required=True)
     run.set_defaults(func=cmd_run)
     rep = sub.add_parser("report", help="write the summary table from result files")

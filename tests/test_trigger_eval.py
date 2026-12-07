@@ -5,6 +5,8 @@ decides with is a pure function tested here.
 """
 
 import json
+import os
+import subprocess
 import sys
 from collections import Counter
 
@@ -22,7 +24,7 @@ def line(event: dict) -> str:
     return json.dumps(event)
 
 
-INIT = line({"type": "system", "subtype": "init", "skills": NAMES, "model": "m"})
+INIT = line({"type": "system", "subtype": "init", "skills": NAMES, "apiKeySource": "apiKeyHelper"})
 TEXT = line({"type": "assistant", "message": {"content": [{"type": "text", "text": "Sure."}]}})
 RESULT = line({"type": "result", "subtype": "success", "total_cost_usd": 0.0123})
 
@@ -73,10 +75,58 @@ def test_stops_reading_at_the_decision():
     assert "never read" not in consumed
 
 
+def test_a_run_without_the_skills_loaded_is_an_error_not_a_miss():
+    init = {"type": "system", "subtype": "init", "skills": ["debug"], "apiKeySource": "apiKeyHelper"}
+    d = te.check_run(te.decide([line(init), TEXT, RESULT]), NAMES)
+    assert d["end"] == "skills-not-loaded"
+    assert te.outcome("client-email", d) == "error"
+
+
+def test_a_run_not_billed_to_the_api_key_is_an_error():
+    init = {"type": "system", "subtype": "init", "skills": NAMES, "apiKeySource": "none"}
+    d = te.check_run(te.decide([line(init), tool("Skill", skill="client-email")]), NAMES)
+    assert d["end"] == "not-api-key"
+    assert te.outcome("client-email", d) == "error"
+
+
+def test_check_run_keeps_a_clean_run():
+    d = te.check_run(te.decide([INIT, TEXT, RESULT]), NAMES)
+    assert d["end"] == "result"
+    assert d["api_key_source"] == "apiKeyHelper"
+
+
+def test_key_helper_prints_the_key_from_the_child_environment():
+    helper = json.loads(te.key_helper_settings())["apiKeyHelper"]
+    env = {**os.environ, te.CHILD_KEY_VAR: "sk-ant-test-123"}
+    out = subprocess.run(helper, shell=True, env=env, capture_output=True, text=True)
+    assert out.stdout.strip() == "sk-ant-test-123"
+    assert "sk-ant" not in helper
+
+
 def test_noise_lines_are_ignored_and_a_cut_stream_is_reported():
     d = te.decide(["", "not json", INIT, TEXT])
     assert d["skill"] is None
     assert d["end"] == "eof"
+
+
+# --- isolation -----------------------------------------------------------------------
+
+
+def test_instruction_files_above_the_workdir_are_found(tmp_path):
+    (tmp_path / "home" / ".claude").mkdir(parents=True)
+    (tmp_path / "home" / ".claude" / "CLAUDE.md").write_text("rules", encoding="utf-8")
+    (tmp_path / "home" / "CLAUDE.local.md").write_text("rules", encoding="utf-8")
+    work = tmp_path / "home" / "work"
+    work.mkdir()
+    found = te.ancestor_instructions(work)
+    assert tmp_path / "home" / ".claude" / "CLAUDE.md" in found
+    assert tmp_path / "home" / "CLAUDE.local.md" in found
+
+
+def test_a_clean_workdir_has_no_instruction_files_inside_the_test_tree(tmp_path):
+    work = tmp_path / "a" / "b"
+    work.mkdir(parents=True)
+    assert [f for f in te.ancestor_instructions(work) if tmp_path in f.parents] == []
 
 
 # --- variants ------------------------------------------------------------------------
