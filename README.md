@@ -16,7 +16,7 @@ Each Skill packages the practice's process as instructions, templates, reference
 
 Claude Sonnet 5.5 (`claude-sonnet-5-5`) in Claude Code 2.1.332, run on 7 December 2026. The 9 v1 errors come from 3 requests, each wrong in all 3 runs, and all 9 went to `client-email`, whose v1 description says only that it "writes client emails". The full per-request table is in `evals/results/summary.md`, and the raw runs are next to it.
 
-Two near-misses started with another tool, so what Claude did next was not observed. In v2, the newsletter request started with a `Glob` file search in all 3 runs. In v1, the year-end checklist request started with `Glob` twice and `Write` once. Both count as a correct skip here, although Claude may have loaded a Skill later in those runs.
+Three near-misses started with another tool in some runs, so what Claude did next was not observed. In v2, the newsletter request started with a `Glob` file search in all 3 runs. In v1, the year-end checklist request started with `Glob` twice and `Write` once, and the Python function request started with `Write` once. These runs count as a correct skip here, although Claude may have loaded a Skill later in them.
 
 Read these numbers with the limits below.
 

@@ -21,7 +21,7 @@ TITLE = re.compile(r"^# Monthly report: .+, (?:" + MONTHS + r") \d{4}$")
 MONEY = re.compile(r"-?\$\d{1,3}(?:,\d{3})*\.\d{2}")
 WEEKDAYS = "Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday"
 # "by April 15", "By Friday, April 10", or "by [[NEEDED: ...]]" when the deadline is unknown.
-BY_DATE = re.compile(r"(?i)\bby (?:(?:" + WEEKDAYS + r"),? )?(?:(?:" + MONTHS + r") \d{1,2}\b|\[\[NEEDED:)")
+BY_DATE = re.compile(r"(?i)\bby (?:(?:" + WEEKDAYS + r"),? )?(?:(?:" + MONTHS + r") \d{1,2}\b|(?-i:\[\[NEEDED:))")
 # Abbreviations whose period does not end a sentence ("Dr. Patel", "e.g. payroll", "No. 4").
 ABBREVIATION = re.compile(r"\b(?:Dr|Mr|Mrs|Ms|Jr|Sr|St|vs|e\.g|i\.e)\.|\bNo\.(?=\s*\d)")
 PLACEHOLDER = re.compile(r"\{[^{}]*\}")

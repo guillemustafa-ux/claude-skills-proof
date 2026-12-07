@@ -92,6 +92,14 @@ def test_missing_deadline_marker_exits_2(write_file):
     assert "ERROR" not in result.stdout
 
 
+def test_a_lowercase_marker_is_not_a_deadline(write_file):
+    # Only the uppercase [[NEEDED: ...]] is reported as a missing fact, so a
+    # lowercase one must not pass as a deadline either.
+    result = run(write_file, GOOD.replace(", by April 15.", ", by [[needed: deadline]]."))
+    assert result.returncode == 1, result.stdout
+    assert fired_rules(result.stdout) == {"attention"}, result.stdout
+
+
 @pytest.mark.parametrize("item", [
     "- By Friday, April 10, sign the Q1 payroll tax notice in the portal.",
     "- Sign the Q1 payroll tax notice in the portal by Wednesday, April 15.",
