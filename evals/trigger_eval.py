@@ -154,10 +154,9 @@ def outcome(expected, run: dict) -> str:
 def tally(result: dict) -> dict:
     pos = {"runs": 0, **{k: 0 for k in POSITIVE_OUTCOMES}}
     neg = {"runs": 0, **{k: 0 for k in NEAR_MISS_OUTCOMES}}
-    errors, cost = 0, 0.0
+    errors = 0
     for case in result["cases"]:
         for run in case["runs"]:
-            cost += run.get("cost_usd") or 0.0
             o = outcome(case["expected"], run)
             if o == "error":
                 errors += 1
@@ -167,16 +166,29 @@ def tally(result: dict) -> dict:
             else:
                 pos["runs"] += 1
                 pos[o] += 1
-    return {"positives": pos, "near_misses": neg, "errors": errors, "cost_usd": cost}
+    # No cost total: a run reports its cost only in its result event, and most runs
+    # are stopped at their first tool call, before that event.
+    return {"positives": pos, "near_misses": neg, "errors": errors}
+
+
+def cell(expected, run: dict) -> str:
+    """Outcome of one run; a skip or a miss also names the tool it started with."""
+    o = outcome(expected, run)
+    if o in ("correct-skip", "miss") and run.get("first_tool"):
+        return f"{o} ({run['first_tool']})"
+    return o
 
 
 def report(results: list) -> str:
     out = [
         "# Trigger eval results",
         "",
-        "| Variant | Model | Date | Claude Code | Runs per case | Right Skill (positives) "
-        "| Wrong Skill | Missed | False triggers (near-misses) | Errors | Cost (USD) |",
-        "|---|---|---|---|---|---|---|---|---|---|---|",
+        "Each run is scored on Claude's first action only: invoking a Skill, calling another tool,",
+        "or answering. What it did after that first action was not recorded.",
+        "",
+        "| Variant | Model | Date | Claude Code | Runs per case | Right Skill as first action (positives) "
+        "| Wrong Skill | Missed | Skill as first action on near-misses | Errors |",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for r in results:
         t = tally(r)
@@ -184,7 +196,7 @@ def report(results: list) -> str:
         out.append(
             f"| {r['variant']} | {r['model']} | {r['date']} | {r['claude_code_version']} "
             f"| {r['runs_per_case']} | {p['hit']}/{p['runs']} | {p['wrong-skill']} | {p['miss']} "
-            f"| {n['false-trigger']}/{n['runs']} | {t['errors']} | {t['cost_usd']:.2f} |"
+            f"| {n['false-trigger']}/{n['runs']} | {t['errors']} |"
         )
     variants = [r["variant"] for r in results]
     out += ["", "## Per case", "", "| Case | Expected | " + " | ".join(variants) + " |",
@@ -194,7 +206,7 @@ def report(results: list) -> str:
         cells = []
         for cases in by_variant:
             c = cases.get(case["id"])
-            cells.append(", ".join(outcome(c["expected"], run) for run in c["runs"]) if c else "-")
+            cells.append(", ".join(cell(c["expected"], run) for run in c["runs"]) if c else "-")
         out.append(f"| {case['id']} | {case['expected'] or '(none)'} | " + " | ".join(cells) + " |")
     return "\n".join(out) + "\n"
 
@@ -305,7 +317,6 @@ def cmd_run(args) -> int:
     Path(args.out).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     t = tally(result)
     print(json.dumps({k: t[k] for k in ("positives", "near_misses", "errors")}))
-    print(f"cost_usd {t['cost_usd']:.2f}")
     return 0
 
 

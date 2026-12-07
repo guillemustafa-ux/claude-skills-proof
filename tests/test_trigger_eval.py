@@ -97,10 +97,10 @@ def test_check_run_keeps_a_clean_run():
 
 def test_key_helper_prints_the_key_from_the_child_environment():
     helper = json.loads(te.key_helper_settings())["apiKeyHelper"]
-    env = {**os.environ, te.CHILD_KEY_VAR: "sk-ant-test-123"}
+    env = {**os.environ, te.CHILD_KEY_VAR: "test-key-123"}
     out = subprocess.run(helper, shell=True, env=env, capture_output=True, text=True)
-    assert out.stdout.strip() == "sk-ant-test-123"
-    assert "sk-ant" not in helper
+    assert out.stdout.strip() == "test-key-123"
+    assert "test-key" not in helper
 
 
 def test_noise_lines_are_ignored_and_a_cut_stream_is_reported():
@@ -232,7 +232,9 @@ def test_tally_counts_positives_and_near_misses_separately():
     assert t["positives"] == {"runs": 3, "hit": 1, "miss": 1, "wrong-skill": 1}
     assert t["near_misses"] == {"runs": 2, "correct-skip": 1, "false-trigger": 1}
     assert t["errors"] == 1
-    assert t["cost_usd"] == pytest.approx(0.06)
+    # Cost is only reported when a run reaches its result event, and most runs
+    # stop at their first tool call, so a total would undercount: none is given.
+    assert "cost_usd" not in t
 
 
 def test_report_shows_every_variant_and_states_the_run_conditions():
@@ -242,3 +244,13 @@ def test_report_shows_every_variant_and_states_the_run_conditions():
     assert "| v1 |" in md and "| v2 |" in md
     assert "0/1" in md and "1/1" in md
     assert "claude-sonnet-5-5" in md and "2026-12-07" in md and "2.1.332" in md
+    assert "cost" not in md.lower()
+    assert "first action" in md.lower()
+
+
+def test_report_names_the_tool_a_skip_or_miss_started_with():
+    r = fake_result("v2", [(None, None, "tool_use"), ("client-email", None, "result")])
+    r["cases"][0]["runs"][0]["first_tool"] = "Glob"
+    md = te.report([r])
+    assert "| c0 | (none) | correct-skip (Glob) |" in md
+    assert "| c1 | client-email | miss |" in md
