@@ -35,13 +35,13 @@ To use the Skills, copy `skills/<name>/` into your project's `.claude/skills/`, 
 
 | Skill | Use it for | Checker it runs | The checker enforces |
 | --- | --- | --- | --- |
-| `client-email` | Document requests, deadline reminders, overdue invoices, replies to client questions | `scripts/check_email.py` | Subject length, greeting, 20 to 180 words, sign-off, no banned phrases or exclamation marks, written-out dates, `$1,250.00` amounts, no leftover placeholders |
-| `monthly-client-report` | The report sent to each client after month-end close | `scripts/check_report.py` | Title format, the five sections in order, a short summary, a well-formed cash table, every attention item has a `by <date>` (or `by [[NEEDED: ...]]`), no placeholders or exclamation marks |
+| `client-email` | Document requests, deadline reminders, overdue invoices, replies to client questions | `scripts/check_email.py` | Subject length, greeting, 20 to 180 words, sign-off, no banned phrases or exclamation marks, written-out dates, `$1,250.00` amounts, no leftover placeholders or malformed markers |
+| `monthly-client-report` | The report sent to each client after month-end close | `scripts/check_report.py` | Title format, the five sections in order, a short summary, a well-formed cash table, every attention item has a `by <date>` (or `by [[NEEDED: ...]]`), no placeholders, malformed markers or exclamation marks |
 | `intake-review` | Checking a new client's intake form before onboarding | `scripts/check_intake.py` | Required fields, EIN and date formats, red flags (late filings, cash-heavy, related entities), and the decision: `ready`, `needs-info` or `escalate` |
 
 Two rules are written into the Skills:
 
-- **Never invent a fact.** In an email or a report, a missing name, amount or date becomes a `[[NEEDED: ...]]` marker, and the checker reports it (exit code 2) instead of passing the draft. In an intake review, a missing or invalid field makes the decision `needs-info`.
+- **Never invent a fact.** In an email or a report, a missing name, amount or date becomes a `[[NEEDED: ...]]` marker, and the checker reports it (exit code 2) instead of passing the draft. A marker in any other form, such as `[[NEEDED]]` or `[[needed: ...]]`, is an error (exit code 1). In an intake review, a missing or invalid field makes the decision `needs-info`.
 - **The script decides, not the model.** For intake reviews, `SKILL.md` tells Claude to report the decision that `check_intake.py` returns.
 
 The checkers are tested on their own. Whether Claude follows these rules in a live session was not measured: see the limits.

@@ -83,6 +83,28 @@ def test_rule_errors_win_over_missing_facts(write_file):
     assert "NEEDED: due date" in result.stdout
 
 
+# Only [[NEEDED: what is missing]] stands in for a fact. Any other form is an
+# error, so a mistyped marker cannot pass as a clean draft.
+MALFORMED_MARKERS = [
+    "[[NEEDED]]",
+    "[[needed: due date]]",
+    "[[NEEDED:]]",
+    "[[ NEEDED: due date ]]",
+    "[[NEEDED: due date",
+    "[[NEEDED: due date]",
+    "NEEDED: due date]]",
+]
+
+
+@pytest.mark.parametrize("marker", MALFORMED_MARKERS)
+def test_a_malformed_marker_is_an_error(write_file, marker):
+    result = run(write_file, GOOD.replace("Friday, April 10", marker))
+    assert result.returncode == 1, result.stdout
+    assert fired_rules(result.stdout) == {"marker"}, result.stdout
+    assert "write [[NEEDED: what is missing]]" in result.stdout
+    assert not any(line.startswith("NEEDED:") for line in result.stdout.splitlines())
+
+
 def test_large_amount_with_separators_is_fine(write_file):
     result = run(write_file, GOOD.replace("$1,250.00", "$12,345,678.90"))
     assert result.returncode == 0, result.stdout

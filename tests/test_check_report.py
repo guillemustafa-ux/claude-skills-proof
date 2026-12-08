@@ -94,10 +94,32 @@ def test_missing_deadline_marker_exits_2(write_file):
 
 def test_a_lowercase_marker_is_not_a_deadline(write_file):
     # Only the uppercase [[NEEDED: ...]] is reported as a missing fact, so a
-    # lowercase one must not pass as a deadline either.
+    # lowercase one must not pass as a deadline either, and it is a malformed marker.
     result = run(write_file, GOOD.replace(", by April 15.", ", by [[needed: deadline]]."))
     assert result.returncode == 1, result.stdout
-    assert fired_rules(result.stdout) == {"attention"}, result.stdout
+    assert fired_rules(result.stdout) == {"attention", "marker"}, result.stdout
+
+
+# Only [[NEEDED: what is missing]] stands in for a fact. Any other form is an
+# error, so a mistyped marker cannot pass as a clean report.
+MALFORMED_MARKERS = [
+    "[[NEEDED]]",
+    "[[needed: asset name]]",
+    "[[NEEDED:]]",
+    "[[ NEEDED: asset name ]]",
+    "[[NEEDED: asset name",
+    "[[NEEDED: asset name]",
+    "NEEDED: asset name]]",
+]
+
+
+@pytest.mark.parametrize("marker", MALFORMED_MARKERS)
+def test_a_malformed_marker_is_an_error(write_file, marker):
+    result = run(write_file, GOOD.replace("the new espresso machine", marker))
+    assert result.returncode == 1, result.stdout
+    assert fired_rules(result.stdout) == {"marker"}, result.stdout
+    assert "write [[NEEDED: what is missing]]" in result.stdout
+    assert not any(line.startswith("NEEDED:") for line in result.stdout.splitlines())
 
 
 @pytest.mark.parametrize("item", [

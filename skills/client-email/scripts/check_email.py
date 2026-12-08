@@ -31,6 +31,8 @@ BANNED = [
 NEEDED = re.compile(r"\[\[NEEDED:\s*([^\]]+?)\s*\]\]")
 GREETING = re.compile(r"^Hi [^,]+,$")
 PLACEHOLDER = re.compile(r"\{[^{}]*\}|(?<!\[)\[(?!\[)[^\[\]]+\](?!\])")
+# Double brackets left once the valid markers are gone: a mistyped [[NEEDED: ...]].
+MARKER = re.compile(r"\[\[[^\[\]\n]*\]\]|\[\[|\]\]")
 # Month/day, as US clients read it; "24/7" and "50/50" cannot be dates and are left alone.
 NUMERIC_DATE = re.compile(r"\b(\d{1,2})/(\d{1,2})(?:/\d{2,4})?\b")
 AMOUNT = re.compile(r"\$\s?\d[\d,]*(?:\.\d+)?")
@@ -84,6 +86,9 @@ def check(text: str) -> tuple[list[tuple[str, str]], list[str]]:
 
     for match in PLACEHOLDER.findall(plain):
         errors.append(("placeholder", f"unfilled placeholder {match}"))
+
+    for match in MARKER.findall(plain):
+        errors.append(("marker", f"malformed marker '{match}'; write [[NEEDED: what is missing]]"))
 
     for match in NUMERIC_DATE.finditer(plain):
         month, day = int(match.group(1)), int(match.group(2))

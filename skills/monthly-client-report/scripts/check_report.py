@@ -25,6 +25,8 @@ BY_DATE = re.compile(r"(?i)\bby (?:(?:" + WEEKDAYS + r"),? )?(?:(?:" + MONTHS + 
 # Abbreviations whose period does not end a sentence ("Dr. Patel", "e.g. payroll", "No. 4").
 ABBREVIATION = re.compile(r"\b(?:Dr|Mr|Mrs|Ms|Jr|Sr|St|vs|e\.g|i\.e)\.|\bNo\.(?=\s*\d)")
 PLACEHOLDER = re.compile(r"\{[^{}]*\}")
+# Double brackets left once the valid markers are gone: a mistyped [[NEEDED: ...]].
+MARKER = re.compile(r"\[\[[^\[\]\n]*\]\]|\[\[|\]\]")
 SEPARATOR = re.compile(r"^\|\s*-+\s*\|\s*-+\s*\|$")
 
 
@@ -91,6 +93,9 @@ def check(text: str) -> tuple[list[tuple[str, str]], list[str]]:
 
     for match in PLACEHOLDER.findall(text):
         errors.append(("placeholder", f"unfilled placeholder {match}"))
+
+    for match in MARKER.findall(NEEDED.sub("", text)):
+        errors.append(("marker", f"malformed marker '{match}'; write [[NEEDED: what is missing]]"))
 
     if "!" in text:
         errors.append(("exclamation", "remove the exclamation marks"))
