@@ -94,6 +94,7 @@ python evals/trigger_eval.py report evals/results/v1.json evals/results/v2.json 
 - **First action only.** A near-miss that starts with another tool counts as a skip, even if Claude would have loaded a Skill later (the newsletter request in v2, above). The eval does not grade the email, report or review Claude writes.
 - **The self-check was not measured end to end.** The checker scripts pass their own tests, and each `SKILL.md` tells Claude to run its checker and act on the result. No test measured whether Claude runs the checker, fixes what it reports, or reports the decision `check_intake.py` returns.
 - **One model and three runs per request.** Results are non-deterministic, and another model or Claude Code version can score differently.
+- **No cost figure.** In `evals/results/`, `cost_usd` is filled in only for the 59 runs that ended with a direct answer. A run reports its cost when it finishes, and the other 139 were stopped at their first tool call, so adding up the field does not give the cost of the eval.
 - **This is evidence, not a guarantee.** It shows the method: write the description, measure it against near-misses, and keep the numbers next to the Skills.
 
 ## Layout
